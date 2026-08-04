@@ -10,7 +10,7 @@ describe("sign/verify", () => {
 
   it("rejects a tampered payload", () => {
     const token = sign({ price: 10 });
-    const [payload, sig] = token.split(".");
+    const [, sig] = token.split(".");
     const tamperedPayload = Buffer.from(JSON.stringify({ price: 999999 })).toString("base64url");
     expect(verify(`${tamperedPayload}.${sig}`)).toBeNull();
   });

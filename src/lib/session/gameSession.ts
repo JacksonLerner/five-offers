@@ -2,6 +2,7 @@ import { getAiProvider } from "../ai";
 import { getChallengeForDate } from "../data/challenges";
 import { computeNegotiationOutcome, acceptCurrentPrice, sanitizeProposedPrice } from "../engine/negotiate";
 import { computeDealScore, computeNoDealScore } from "../engine/scoring";
+import { computeShareGrid, type GridSymbol } from "../engine/shareGrid";
 import { bestPlayerOffer, isGameActive, MAX_MESSAGES } from "../engine/state";
 import {
   toPublicChallenge,
@@ -216,6 +217,8 @@ export type GameResults = {
   // that returns this early.
   floorPrice: number;
   askingPrice: number;
+  currency: string;
+  grid: GridSymbol[];
 };
 
 export function getResults(
@@ -237,6 +240,8 @@ export function getResults(
           absurdLowball: state.turns.some((t) => t.tactics.absurdLowball),
         });
 
+  const grid = computeShareGrid(state.turns, challenge.askingPrice, challenge.floorPrice, state.status === "deal");
+
   return {
     ok: true,
     results: {
@@ -247,6 +252,8 @@ export function getResults(
       score,
       floorPrice: challenge.floorPrice,
       askingPrice: challenge.askingPrice,
+      currency: challenge.currency,
+      grid,
     },
   };
 }
