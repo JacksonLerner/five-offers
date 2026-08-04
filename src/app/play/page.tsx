@@ -23,27 +23,29 @@ export default function PlayPage() {
   const [actionPending, setActionPending] = useState<"accept" | "walk" | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+  // React (in dev) intentionally mounts effects twice to surface bugs like
+  // this one — without this guard that meant two /api/game/start requests
+  // firing back to back, which could race and leave the browser's cookie
+  // and the page's in-memory game state disagreeing about the turn count.
+  const hasStartedRef = useRef(false);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
     (async () => {
       try {
         const res = await fetch("/api/game/start", { method: "POST" });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Couldn't load today's game.");
-        if (cancelled) return;
         setChallenge(data.challenge);
         setGameState(data.gameState);
         setLoadState("ready");
       } catch (err) {
-        if (cancelled) return;
         setError(err instanceof Error ? err.message : "Couldn't load today's game.");
         setLoadState("error");
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   useEffect(() => {
@@ -56,9 +58,31 @@ export default function PlayPage() {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [gameState?.turns.length]);
 
+  // Best-effort recovery for the rare case where the page's in-memory
+  // game state and the server's cookie disagree (e.g. a stale tab, or a
+  // request that raced with another one) — re-fetch the authoritative
+  // state from the server rather than leaving the player stuck on an
+  // error with no way forward.
+  const resync = useCallback(async () => {
+    try {
+      const res = await fetch("/api/game/start", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        setChallenge(data.challenge);
+        setGameState(data.gameState);
+      }
+    } catch {
+      // best effort — if this also fails, the original error message stands
+    }
+  }, []);
+
+  const isSyncError = (message: string) =>
+    message.includes("already ended") || message.includes("Out-of-order") || message.includes("No active game");
+
   const sendMessage = useCallback(async () => {
     const trimmed = input.trim();
-    if (!trimmed || !gameState || sending) return;
+    if (!trimmed || !gameState || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     setError(null);
     try {
@@ -72,11 +96,18 @@ export default function PlayPage() {
       setGameState(data.gameState);
       setInput("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong — try again.");
+      const message = err instanceof Error ? err.message : "Something went wrong — try again.";
+      if (isSyncError(message)) {
+        await resync();
+        setError("Your game had drifted out of sync, so I refreshed it from the server — please try again.");
+      } else {
+        setError(message);
+      }
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
-  }, [input, gameState, sending]);
+  }, [input, gameState, resync]);
 
   const acceptDeal = useCallback(async () => {
     setActionPending("accept");
@@ -87,11 +118,17 @@ export default function PlayPage() {
       if (!res.ok) throw new Error(data.error ?? "Couldn't accept the offer — try again.");
       setGameState(data.gameState);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't accept the offer — try again.");
+      const message = err instanceof Error ? err.message : "Couldn't accept the offer — try again.";
+      if (isSyncError(message)) {
+        await resync();
+        setError("Your game had drifted out of sync, so I refreshed it from the server — please try again.");
+      } else {
+        setError(message);
+      }
     } finally {
       setActionPending(null);
     }
-  }, []);
+  }, [resync]);
 
   const walkAway = useCallback(async () => {
     setActionPending("walk");
@@ -102,12 +139,18 @@ export default function PlayPage() {
       if (!res.ok) throw new Error(data.error ?? "Couldn't walk away — try again.");
       setGameState(data.gameState);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't walk away — try again.");
+      const message = err instanceof Error ? err.message : "Couldn't walk away — try again.";
+      if (isSyncError(message)) {
+        await resync();
+        setError("Your game had drifted out of sync, so I refreshed it from the server — please try again.");
+      } else {
+        setError(message);
+      }
     } finally {
       setActionPending(null);
       setConfirmingWalkAway(false);
     }
-  }, []);
+  }, [resync]);
 
   if (loadState === "loading") {
     return (
@@ -303,6 +346,9 @@ export default function PlayPage() {
 
       <p className="mt-6 text-center text-xs text-foreground-muted">
         Need the rules? <Link href="/how-to-play" className="underline hover:text-foreground">How to play</Link>
+      </p>
+      <p className="mt-1 text-center text-xs text-foreground-muted/70">
+        For fun only — nothing here is a real offer, and no real transaction takes place.
       </p>
     </div>
   );

@@ -1,0 +1,20 @@
+<svg viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+  <rect width="480" height="320" fill="#f2ece0"/>
+  <rect x="200" y="230" width="80" height="70" rx="6" fill="#3a3325"/>
+  <circle cx="240" cy="120" r="55" fill="#e0a066"/>
+  <path d="M195 95 q45 -35 90 0 q0 -25 -45 -28 q-45 3 -45 28" fill="#1e1a14"/>
+  <circle cx="220" cy="118" r="10" fill="#f2ece0"/>
+  <circle cx="220" cy="118" r="4" fill="#1e1a14"/>
+  <circle cx="262" cy="118" r="10" fill="#f2ece0"/>
+  <circle cx="262" cy="118" r="4" fill="#1e1a14"/>
+  <circle cx="205" cy="130" r="7" fill="#b6531c" opacity="0.6"/>
+  <circle cx="277" cy="130" r="7" fill="#b6531c" opacity="0.6"/>
+  <path d="M215 148 L265 148 L260 156 L220 156 Z" fill="#8f3f13"/>
+  <rect x="205" y="172" width="70" height="80" rx="10" fill="#b6531c"/>
+  <path d="M225 172 L240 190 L255 172 Z" fill="#f2ece0"/>
+  <circle cx="240" cy="196" r="7" fill="#1e1a14"/>
+  <circle cx="190" cy="200" r="11" fill="#e0a066"/>
+  <circle cx="290" cy="200" r="11" fill="#e0a066"/>
+  <rect x="180" y="185" width="22" height="10" rx="5" fill="#8f3f13"/>
+  <rect x="278" y="185" width="22" height="10" rx="5" fill="#8f3f13"/>
+</svg>

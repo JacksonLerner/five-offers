@@ -1,0 +1,24 @@
+<svg viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+  <rect width="480" height="320" fill="#f2ece0"/>
+  <rect x="120" y="250" width="240" height="40" rx="6" fill="#8f3f13"/>
+  <rect x="170" y="265" width="80" height="14" rx="3" fill="#e0a066"/>
+
+  <!-- antlers, drawn first so the head overlaps and covers their base -->
+  <path d="M205 180 L225 178 L178 78 Z" fill="#8f3f13"/>
+  <path d="M218 178 L236 172 L222 55 Z" fill="#8f3f13"/>
+  <path d="M275 180 L255 178 L302 78 Z" fill="#8f3f13"/>
+  <path d="M262 178 L244 172 L258 55 Z" fill="#8f3f13"/>
+
+  <!-- ears -->
+  <ellipse cx="205" cy="155" rx="15" ry="52" fill="#c98b52" transform="rotate(-14 205 155)"/>
+  <ellipse cx="275" cy="155" rx="15" ry="52" fill="#c98b52" transform="rotate(14 275 155)"/>
+  <ellipse cx="205" cy="160" rx="7" ry="38" fill="#e0a066" transform="rotate(-14 205 160)"/>
+  <ellipse cx="275" cy="160" rx="7" ry="38" fill="#e0a066" transform="rotate(14 275 160)"/>
+
+  <!-- head -->
+  <ellipse cx="240" cy="215" rx="72" ry="58" fill="#c98b52"/>
+  <ellipse cx="180" cy="222" rx="18" ry="13" fill="#c98b52"/>
+  <circle cx="222" cy="210" r="7" fill="#1e1a14"/>
+  <circle cx="258" cy="210" r="7" fill="#1e1a14"/>
+  <ellipse cx="240" cy="230" rx="8" ry="6" fill="#1e1a14"/>
+</svg>
