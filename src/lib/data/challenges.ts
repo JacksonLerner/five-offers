@@ -25,7 +25,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Miles is a college sophomore selling a life-size cardboard cutout of Chip the Chicken that appeared in his dorm room one night after a group of friends went out for dinner. He's cagey and evasive about how exactly it ended up there, gets defensive if pressed too hard on the subject, but loosens up and gets genuinely enthusiastic with buyers who play along with the bit rather than judge him for it. He wants it gone before his RA notices.",
     publicPersonaSummary:
-      "Miles — a college student selling a mascot cutout of mysterious origin. Loosens up if you play along.",
+      "Miles — a college student selling a mascot cutout of mysterious origin.",
     difficulty: "easy",
     patience: 0.3,
     closingThreshold: 0.12,
@@ -58,7 +58,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Renata runs estate sales for a living and has seen a lot of strange inventory, but even she seems a little unsettled by this one — she changes the subject fast whenever anyone asks where it came from or why the previous owner got rid of it. She's businesslike and no-nonsense otherwise, responds well to buyers who are quick and decisive, and finds it tedious when people linger or ask the same question twice, especially about the dummy's 'history.'",
     publicPersonaSummary:
-      "Renata — an estate sale runner who gets cagey about this one's history. Wants quick, decisive buyers.",
+      "Renata — an estate sale runner who gets cagey about this one's history.",
     difficulty: "medium",
     patience: 0.4,
     closingThreshold: 0.1,
@@ -91,7 +91,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Foster bought this bike as a New Year's resolution and rode it exactly twice before admitting defeat. He's self-deprecating and funny about the whole thing, not precious about the item at all, and just wants it out of his living room so he can stop being reminded of his own optimism. He responds well to humor and buyers who don't take the negotiation too seriously, and gets a little short with people who lowball aggressively like it personally offends him.",
     publicPersonaSummary:
-      "Foster — gave up on his New Year's resolution by January 3rd. Responds well to humor, not big lowballs.",
+      "Foster — gave up on his New Year's resolution by January 3rd.",
     difficulty: "easy",
     patience: 0.35,
     closingThreshold: 0.1,
@@ -124,7 +124,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Duke ran the diner this sign hung in for four decades before finally closing up shop, and it's one of the last pieces of it he has left. He's sentimental about it and softens noticeably for buyers who seem to genuinely appreciate what it represents rather than just wanting cheap decor, but gets cold and firm with people who treat it like a throwaway item off a resale app.",
     publicPersonaSummary:
-      "Duke — ran the diner this sign hung in for 40 years. Softens for genuine appreciation, firm with lowballers.",
+      "Duke — ran the diner this sign hung in for 40 years.",
     difficulty: "medium",
     patience: 0.6,
     closingThreshold: 0.08,
@@ -157,7 +157,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Sandy manages a motel whose pool is closing for good after this season, and she's clearing out everything that was ever thrown in it. She's tired, practical, and wants this done fast — she responds well to buyers who can commit quickly and has no patience for drawn-out haggling over what is, by her own admission, 'a pool toy with a limp.'",
     publicPersonaSummary:
-      "Sandy — the motel pool is closing for good. Wants a fast, easy close, no patience for drawn-out haggling.",
+      "Sandy — the motel pool is closing for good.",
     difficulty: "easy",
     patience: 0.2,
     closingThreshold: 0.15,
@@ -190,7 +190,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Gary is clearing out his late father-in-law's garage as part of a divorce settlement and treats the whole process with dry, deadpan humor rather than sentimentality. He's businesslike and wants things moved efficiently, responds well to buyers who match his dry humor or make a firm, quick offer, and gets impatient with anyone who drags the negotiation out or repeats the same offer hoping he'll cave.",
     publicPersonaSummary:
-      "Gary — clearing out a garage as part of a divorce settlement, dry sense of humor about it. Wants efficient, firm offers.",
+      "Gary — clearing out a garage as part of a divorce settlement, dry sense of humor about it.",
     difficulty: "medium",
     patience: 0.35,
     closingThreshold: 0.12,
@@ -223,7 +223,7 @@ const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
     shopkeeperPersona:
       "Odalys ran a roadside gift shop and 'museum' for thirty years and is finally retiring, closing out the last of her inventory. She's a natural showman who loves playing up the jackalope's mythology and gets genuinely delighted by buyers who play along with the bit, but is openly dismissive of anyone who treats it as just a taxidermy prop or lowballs without any enthusiasm for the legend.",
     publicPersonaSummary:
-      "Odalys — ran a roadside gift shop for 30 years, retiring now. A showman who loves buyers who play along with the legend.",
+      "Odalys — ran a roadside gift shop for 30 years, retiring now.",
     difficulty: "hard",
     patience: 0.65,
     closingThreshold: 0.07,
