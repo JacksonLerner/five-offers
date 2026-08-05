@@ -109,12 +109,13 @@ describe("computeNegotiationOutcome", () => {
           ...state.turns,
           {
             turnNumber: i + 1,
-            playerMessage: "msg",
             playerProposedPrice: null,
-            tactics: tactics(),
-            outcome,
-            shopkeeperDialogue: "",
-            shopkeeperPrice: outcome.exactPrice,
+            hostility: false,
+            repetition: false,
+            promptInjection: false,
+            absurdLowball: false,
+            action: outcome.action,
+            concessionAmount: outcome.concessionAmount,
           },
         ],
       };
@@ -190,12 +191,13 @@ describe("computeNegotiationOutcome", () => {
       turns: [
         {
           turnNumber: 1,
-          playerMessage: "msg",
           playerProposedPrice: 150,
-          tactics: tactics({ proposedPrice: 150 }),
-          outcome: first,
-          shopkeeperDialogue: "",
-          shopkeeperPrice: first.exactPrice,
+          hostility: false,
+          repetition: false,
+          promptInjection: false,
+          absurdLowball: false,
+          action: first.action,
+          concessionAmount: first.concessionAmount,
         },
       ],
     };

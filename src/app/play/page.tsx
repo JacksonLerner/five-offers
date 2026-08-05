@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { PublicChallenge } from "@/lib/types";
+import type { LiveTurn, PublicChallenge } from "@/lib/types";
 import type { PublicGameState } from "@/lib/session/gameSession";
 
 const MAX_MESSAGE_LENGTH = 300;
@@ -16,6 +16,12 @@ export default function PlayPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [challenge, setChallenge] = useState<PublicChallenge | null>(null);
   const [gameState, setGameState] = useState<PublicGameState | null>(null);
+  // Full turn text lives only here, client-side — the server never stores
+  // or returns it except once, immediately after each turn happens (see
+  // the module comment in src/lib/session/gameSession.ts for why). If the
+  // page reloads mid-game, this resets to empty and the game resumes from
+  // its numbers (price, messages used) without the old transcript text.
+  const [turns, setTurns] = useState<LiveTurn[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +58,11 @@ export default function PlayPage() {
     if (loadState === "ready" && gameState?.status === "active") {
       inputRef.current?.focus();
     }
-  }, [loadState, gameState?.status, gameState?.turns.length]);
+  }, [loadState, gameState?.status, turns.length]);
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [gameState?.turns.length]);
+  }, [turns.length]);
 
   // Best-effort recovery for the rare case where the page's in-memory
   // game state and the server's cookie disagree (e.g. a stale tab, or a
@@ -70,6 +76,10 @@ export default function PlayPage() {
       if (res.ok) {
         setChallenge(data.challenge);
         setGameState(data.gameState);
+        // The server can't hand back old dialogue text (see module
+        // comment), so a resync also means the visible transcript resets —
+        // the numbers (price, messages used) stay authoritative either way.
+        setTurns([]);
       }
     } catch {
       // best effort — if this also fails, the original error message stands
@@ -94,6 +104,9 @@ export default function PlayPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong — try again.");
       setGameState(data.gameState);
+      if (data.turn) {
+        setTurns((prev) => [...prev, data.turn as LiveTurn]);
+      }
       setInput("");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong — try again.";
@@ -178,7 +191,8 @@ export default function PlayPage() {
   }
 
   const gameOver = gameState.status !== "active";
-  const hasStandingOffer = gameState.turns.length > 0;
+  const hasStandingOffer = gameState.messagesUsed > 0;
+  const isResumedWithoutTranscript = gameState.messagesUsed > 0 && turns.length === 0;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-8">
@@ -206,12 +220,18 @@ export default function PlayPage() {
         aria-live="polite"
         aria-label={`Negotiation with ${challenge.shopkeeperName}`}
       >
-        {gameState.turns.length === 0 && (
+        {turns.length === 0 && !isResumedWithoutTranscript && (
           <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-foreground-muted">
             Make your opening offer to {challenge.shopkeeperName}.
           </p>
         )}
-        {gameState.turns.map((turn) => (
+        {isResumedWithoutTranscript && (
+          <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-foreground-muted">
+            Resuming your negotiation — {gameState.messagesUsed} of 5 messages used, current price $
+            {gameState.currentPrice}.
+          </p>
+        )}
+        {turns.map((turn) => (
           <div key={turn.turnNumber} className="rounded-xl border border-border bg-surface p-4">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">You</span>

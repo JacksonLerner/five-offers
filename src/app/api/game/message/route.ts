@@ -48,5 +48,5 @@ export async function POST(req: NextRequest) {
     ...gameCookieOptions(),
   });
 
-  return NextResponse.json({ gameState: result.gameState });
+  return NextResponse.json({ gameState: result.gameState, turn: result.turn });
 }

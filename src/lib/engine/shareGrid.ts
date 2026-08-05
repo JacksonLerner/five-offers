@@ -17,7 +17,7 @@ function symbolForTurn(action: NegotiationAction, concessionAmount: number, rang
 }
 
 export function computeShareGrid(
-  turns: Pick<TurnRecord, "outcome">[],
+  turns: Pick<TurnRecord, "action" | "concessionAmount">[],
   askingPrice: number,
   floorPrice: number,
   dealReached: boolean
@@ -32,14 +32,14 @@ export function computeShareGrid(
       grid.push("⬜");
       continue;
     }
-    const symbol = symbolForTurn(turn.outcome.action, turn.outcome.concessionAmount, range);
+    const symbol = symbolForTurn(turn.action, turn.concessionAmount, range);
     if (symbol === "💰") dealMarked = true;
     grid.push(symbol);
   }
 
   // A deal struck via the free "accept current offer" action doesn't
-  // consume a turn, so no turn's outcome.action is ever "ACCEPT" in that
-  // case — mark the next open slot instead so the grid still shows a deal.
+  // consume a turn, so no turn's action is ever "ACCEPT" in that case —
+  // mark the next open slot instead so the grid still shows a deal.
   if (dealReached && !dealMarked) {
     const firstUnused = grid.findIndex((s) => s === "⬜");
     if (firstUnused !== -1) grid[firstUnused] = "💰";

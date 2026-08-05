@@ -9,6 +9,7 @@ import {
   type DailyChallenge,
   type GameState,
   type GameStatus,
+  type LiveTurn,
   type PublicChallenge,
   type ScoreBreakdown,
   type TurnRecord,
@@ -21,20 +22,18 @@ import { decodeGameState, encodeGameState } from "./cookie";
 // (src/app/api/game/**) are the only place that touches the actual cookie
 // jar — that keeps all of this game logic runnable and unit-testable
 // outside of a Next.js request context.
-
-export type PublicTurn = {
-  turnNumber: number;
-  playerMessage: string;
-  shopkeeperDialogue: string;
-  shopkeeperPrice: number | null;
-};
+//
+// IMPORTANT: GameState.turns (persisted in the cookie) deliberately holds
+// no message/dialogue text — see the TurnRecord comment in types.ts. Full
+// turn text (LiveTurn) is only ever returned once, immediately after it
+// happens, in submitMessage's response. The client is responsible for
+// accumulating it into its own visible transcript; see src/app/play/page.tsx.
 
 export type PublicGameState = {
   status: GameStatus;
   currentPrice: number;
   messagesUsed: number;
   messagesRemaining: number;
-  turns: PublicTurn[];
 };
 
 function toPublicGameState(state: GameState): PublicGameState {
@@ -43,12 +42,6 @@ function toPublicGameState(state: GameState): PublicGameState {
     currentPrice: state.currentPrice,
     messagesUsed: state.messagesUsed,
     messagesRemaining: Math.max(0, MAX_MESSAGES - state.messagesUsed),
-    turns: state.turns.map((t) => ({
-      turnNumber: t.turnNumber,
-      playerMessage: t.playerMessage,
-      shopkeeperDialogue: t.shopkeeperDialogue,
-      shopkeeperPrice: t.shopkeeperPrice,
-    })),
   };
 }
 
@@ -88,7 +81,7 @@ export async function submitMessage(
   playerMessage: string,
   expectedTurnNumber: number | undefined,
   date: Date = new Date()
-): Promise<{ ok: true; cookieValue: string; gameState: PublicGameState } | SessionFailure> {
+): Promise<{ ok: true; cookieValue: string; gameState: PublicGameState; turn: LiveTurn | null } | SessionFailure> {
   const trimmed = playerMessage.trim();
   if (!trimmed) return { ok: false, error: "Message cannot be empty." };
   if (trimmed.length > 300) return { ok: false, error: "Message is too long (300 characters max)." };
@@ -104,27 +97,31 @@ export async function submitMessage(
   if (!isGameActive(state)) {
     if (expectedTurnNumber !== undefined && expectedTurnNumber <= state.messagesUsed) {
       // Retried request for a turn already recorded — idempotent no-op.
-      return { ok: true, cookieValue: encodeGameState(state), gameState: toPublicGameState(state) };
+      // The exact original dialogue text isn't retained server-side (see
+      // module comment), so there's no turn to hand back here; the client
+      // already has its own copy from the original response, or is
+      // resyncing after losing it, in which case a generic re-fetch of
+      // current state is the best we can do.
+      return { ok: true, cookieValue: encodeGameState(state), gameState: toPublicGameState(state), turn: null };
     }
     return { ok: false, error: "This game has already ended." };
   }
 
   if (expectedTurnNumber !== undefined) {
     if (expectedTurnNumber < nextTurnNumber) {
-      return { ok: true, cookieValue: encodeGameState(state), gameState: toPublicGameState(state) };
+      return { ok: true, cookieValue: encodeGameState(state), gameState: toPublicGameState(state), turn: null };
     }
     if (expectedTurnNumber > nextTurnNumber) {
       return { ok: false, error: "Out-of-order request." };
     }
   }
 
-  const priorPlayerMessages = state.turns.map((t) => t.playerMessage);
   const ai = getAiProvider();
 
   const tactics = await ai.classifyTactics({
     playerMessage: trimmed,
     messagesRemaining: MAX_MESSAGES - state.messagesUsed,
-    priorPlayerMessages,
+    priorPlayerMessages: [], // no historical message text retained server-side; classification only needs the current message
   });
 
   const outcome = computeNegotiationOutcome({ challenge, gameState: state, tactics });
@@ -143,16 +140,22 @@ export async function submitMessage(
     reasonCode: outcome.reasonCode,
   });
 
-  const turn: TurnRecord = {
+  // What actually gets persisted: small, bounded, numbers-and-flags only.
+  const storedTurn: TurnRecord = {
+    turnNumber: nextTurnNumber,
+    playerProposedPrice: sanitizeProposedPrice(tactics.proposedPrice, challenge),
+    hostility: tactics.hostility,
+    repetition: tactics.repetition,
+    promptInjection: tactics.promptInjection,
+    absurdLowball: tactics.absurdLowball,
+    action: outcome.action,
+    concessionAmount: outcome.concessionAmount,
+  };
+
+  // What's returned to the client this one time — full text, never stored.
+  const liveTurn: LiveTurn = {
     turnNumber: nextTurnNumber,
     playerMessage: trimmed,
-    playerProposedPrice: sanitizeProposedPrice(tactics.proposedPrice, challenge),
-    tactics,
-    outcome,
-    // shopkeeper.displayedPrice/action are already forced to match
-    // outcome.exactPrice/outcome.action by the AI layer, but the turn
-    // record stores the AI layer's output directly as a second, cheap
-    // place this invariant could be checked later if needed.
     shopkeeperDialogue: shopkeeper.dialogue,
     shopkeeperPrice: shopkeeper.displayedPrice,
   };
@@ -161,7 +164,7 @@ export async function submitMessage(
     ...state,
     messagesUsed: nextTurnNumber,
     currentPrice: outcome.exactPrice ?? state.currentPrice,
-    turns: [...state.turns, turn],
+    turns: [...state.turns, storedTurn],
   };
 
   if (outcome.action === "ACCEPT") {
@@ -170,7 +173,7 @@ export async function submitMessage(
     nextState = { ...nextState, status: "no_deal", completedAt: new Date().toISOString() };
   }
 
-  return { ok: true, cookieValue: encodeGameState(nextState), gameState: toPublicGameState(nextState) };
+  return { ok: true, cookieValue: encodeGameState(nextState), gameState: toPublicGameState(nextState), turn: liveTurn };
 }
 
 export function acceptDeal(
@@ -234,10 +237,10 @@ export function getResults(
     state.status === "deal" && state.finalPrice !== null
       ? computeDealScore(challenge.askingPrice, challenge.floorPrice, state.finalPrice, state.messagesUsed)
       : computeNoDealScore(challenge.askingPrice, challenge.floorPrice, bestPlayerOffer(state.turns), {
-          hostility: state.turns.some((t) => t.tactics.hostility),
-          repetition: state.turns.some((t) => t.tactics.repetition),
-          promptInjection: state.turns.some((t) => t.tactics.promptInjection),
-          absurdLowball: state.turns.some((t) => t.tactics.absurdLowball),
+          hostility: state.turns.some((t) => t.hostility),
+          repetition: state.turns.some((t) => t.repetition),
+          promptInjection: state.turns.some((t) => t.promptInjection),
+          absurdLowball: state.turns.some((t) => t.absurdLowball),
         });
 
   const grid = computeShareGrid(state.turns, challenge.askingPrice, challenge.floorPrice, state.status === "deal");

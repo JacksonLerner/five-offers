@@ -1,44 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { computeShareGrid } from "./shareGrid";
-import type { NegotiationOutcome } from "../types";
+import type { NegotiationAction } from "../types";
 
-function outcome(overrides: Partial<NegotiationOutcome> = {}): NegotiationOutcome {
-  return {
-    action: "COUNTER",
-    exactPrice: null,
-    concessionAmount: 0,
-    tacticScore: 0,
-    reasonCode: "TEST",
-    gameEnded: false,
-    ...overrides,
-  };
+function turn(overrides: { action?: NegotiationAction; concessionAmount?: number } = {}) {
+  return { action: "COUNTER" as NegotiationAction, concessionAmount: 0, ...overrides };
 }
 
 describe("computeShareGrid", () => {
   it("fills unused slots with ⬜ when the game ends early", () => {
-    const grid = computeShareGrid([{ outcome: outcome({ action: "ACCEPT", concessionAmount: 40 }) }], 200, 120, true);
+    const grid = computeShareGrid([turn({ action: "ACCEPT", concessionAmount: 40 })], 200, 120, true);
     expect(grid).toEqual(["💰", "⬜", "⬜", "⬜", "⬜"]);
   });
 
   it("marks no movement as ⬛", () => {
-    const grid = computeShareGrid([{ outcome: outcome({ concessionAmount: 0 }) }], 200, 120, false);
+    const grid = computeShareGrid([turn({ concessionAmount: 0 })], 200, 120, false);
     expect(grid[0]).toBe("⬛");
   });
 
   it("marks a small concession as 🟨 and a strong one as 🟩", () => {
     // range = 80, threshold 15% = 12
-    const small = computeShareGrid([{ outcome: outcome({ concessionAmount: 5 }) }], 200, 120, false);
-    const strong = computeShareGrid([{ outcome: outcome({ concessionAmount: 20 }) }], 200, 120, false);
+    const small = computeShareGrid([turn({ concessionAmount: 5 })], 200, 120, false);
+    const strong = computeShareGrid([turn({ concessionAmount: 20 })], 200, 120, false);
     expect(small[0]).toBe("🟨");
     expect(strong[0]).toBe("🟩");
   });
 
   it("marks a deal reached mid-negotiation with 💰 on its own turn", () => {
     const grid = computeShareGrid(
-      [
-        { outcome: outcome({ action: "COUNTER", concessionAmount: 20 }) },
-        { outcome: outcome({ action: "ACCEPT", concessionAmount: 10 }) },
-      ],
+      [turn({ action: "COUNTER", concessionAmount: 20 }), turn({ action: "ACCEPT", concessionAmount: 10 })],
       200,
       120,
       true
@@ -50,10 +39,7 @@ describe("computeShareGrid", () => {
     // Two counters used, then the player accepted the standing offer for
     // free (no turn recorded for it) — the grid should still show a deal.
     const grid = computeShareGrid(
-      [
-        { outcome: outcome({ action: "COUNTER", concessionAmount: 20 }) },
-        { outcome: outcome({ action: "COUNTER", concessionAmount: 5 }) },
-      ],
+      [turn({ action: "COUNTER", concessionAmount: 20 }), turn({ action: "COUNTER", concessionAmount: 5 })],
       200,
       120,
       true
@@ -64,11 +50,11 @@ describe("computeShareGrid", () => {
   it("shows all 5 slots used with no deal on a full no-deal negotiation", () => {
     const grid = computeShareGrid(
       [
-        { outcome: outcome({ concessionAmount: 20 }) },
-        { outcome: outcome({ concessionAmount: 0 }) },
-        { outcome: outcome({ concessionAmount: 5 }) },
-        { outcome: outcome({ concessionAmount: 0 }) },
-        { outcome: outcome({ concessionAmount: 0 }) },
+        turn({ concessionAmount: 20 }),
+        turn({ concessionAmount: 0 }),
+        turn({ concessionAmount: 5 }),
+        turn({ concessionAmount: 0 }),
+        turn({ concessionAmount: 0 }),
       ],
       200,
       120,

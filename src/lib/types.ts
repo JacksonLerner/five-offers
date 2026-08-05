@@ -138,12 +138,33 @@ export type NegotiationInput = {
   tactics: NegotiationTactics;
 };
 
+// The record of a single past turn as persisted server-side, in the
+// signed session cookie. Deliberately minimal: only what the
+// deterministic engine needs to keep working across turns (repetition
+// detection, no-deal penalty flags, the share grid) — NOT the full
+// message/dialogue text, which is unbounded (especially real model
+// output) and would blow past the ~4KB per-cookie size limit within a
+// handful of turns. The live transcript text lives only in the browser's
+// in-memory session state for the duration of an active game; see
+// LiveTurn below and src/app/play/page.tsx.
 export type TurnRecord = {
   turnNumber: number;
-  playerMessage: string;
   playerProposedPrice: number | null;
-  tactics: NegotiationTactics;
-  outcome: NegotiationOutcome;
+  hostility: boolean;
+  repetition: boolean;
+  promptInjection: boolean;
+  absurdLowball: boolean;
+  action: NegotiationAction;
+  concessionAmount: number;
+};
+
+// The full text of one turn, as returned to the client immediately after
+// it happens. Never persisted server-side — the client is responsible
+// for accumulating these into its own visible transcript as a game
+// progresses.
+export type LiveTurn = {
+  turnNumber: number;
+  playerMessage: string;
   shopkeeperDialogue: string;
   shopkeeperPrice: number | null;
 };

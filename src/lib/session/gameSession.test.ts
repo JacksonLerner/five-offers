@@ -26,7 +26,7 @@ describe("game session flow", () => {
 
     const resumed = startGame(afterMessage.cookieValue, TEST_DATE);
     expect(resumed.gameState.messagesUsed).toBe(1);
-    expect(resumed.gameState.turns).toHaveLength(1);
+    expect(resumed.gameState.currentPrice).toBe(afterMessage.gameState.currentPrice);
   });
 
   it("advances messagesUsed and returns a shopkeeper reply on a valid turn", async () => {
@@ -40,7 +40,8 @@ describe("game session flow", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.gameState.messagesUsed).toBe(1);
-    expect(result.gameState.turns[0].shopkeeperDialogue.length).toBeGreaterThan(0);
+    expect(result.turn).not.toBeNull();
+    expect(result.turn?.shopkeeperDialogue.length).toBeGreaterThan(0);
   });
 
   it("rejects an empty message", async () => {
@@ -134,7 +135,11 @@ describe("game session flow", () => {
     expect(retried.ok).toBe(true);
     if (!retried.ok) return;
     expect(retried.gameState.messagesUsed).toBe(first.gameState.messagesUsed);
-    expect(retried.gameState.turns).toEqual(first.gameState.turns);
+    expect(retried.gameState.currentPrice).toBe(first.gameState.currentPrice);
+    // The idempotent no-op path can't hand back the original turn's exact
+    // text (it isn't stored server-side) — it returns null rather than
+    // reprocessing the message as a genuine new turn.
+    expect(retried.turn).toBeNull();
   });
 
   it("rejects an out-of-order turn number", async () => {
@@ -183,6 +188,29 @@ describe("game session flow", () => {
     if (!results.ok) return;
     if (results.results.finalPrice !== null) {
       expect(results.results.finalPrice).toBeGreaterThanOrEqual(results.results.floorPrice);
+    }
+  });
+
+  it("keeps the session cookie well under the ~4KB per-cookie browser limit across a full 5-message game", async () => {
+    // Regression test: the cookie used to store full dialogue/message text
+    // per turn, which is unbounded (especially real model output) and
+    // could exceed the browser's per-cookie size limit within a few turns
+    // — the cookie would then silently fail to save, desyncing the
+    // client's view of the game from the server's and breaking subsequent
+    // turns with a confusing "Out-of-order request" error. Persisted turns
+    // now only ever hold small, bounded fields (numbers and booleans).
+    let cookie: string | null = startGame(null, TEST_DATE).cookieValue;
+    for (let i = 1; i <= 5; i++) {
+      const result = await submitMessage(
+        cookie,
+        "This is a fairly long, detailed message explaining exactly why I think this price should come down, citing several specific reasons and a personal story to back it up.",
+        i,
+        TEST_DATE
+      );
+      if (!result.ok) break;
+      cookie = result.cookieValue;
+      expect(cookie.length).toBeLessThan(4096);
+      if (result.gameState.status !== "active") break;
     }
   });
 });
